@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* Milo's day: a light page, near-black ink */
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -8,19 +9,193 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-albert: var(--font-albert-sans), sans-serif;
+  /* the ask's narrow type: Arial Narrow where installed, else Archivo Narrow (loaded in layout.tsx) */
+  --font-primary: "Arial Narrow", var(--font-archivo-narrow), Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  /* the sky's middle blue, so nothing white ever flashes round the edges */
+  background: #a9cff3;
+  color: var(--foreground);
+  overflow: hidden;
+}
+
+/* ══ Eye tracker ═══════════════════════════════════════════
+   See components/eye-tracker.tsx (from Bencho, MIT).
+   The frame holds the largest ball the Size knob allows, so the
+   wall never rescales it.
+
+   Bencho's design tokens are mapped onto this project's own
+   rather than defined as new globals:
+     --fill-slab → --foreground      (the ball)
+     --fill-on   → --background      (the eyes)
+     --ink       → --foreground
+     --bg        → --background
+     --card      → (only the caret used it; it now follows the text colour)
+     --font-ui   → --font-albert-sans (the dialog's UI font)
+   Bencho's .logo-test and .bench-lock-face variants are left out:
+   neither exists here. .eyt-mark below is this project's mark. */
+.eyt {
+  width: 200px;
+  height: 200px;
+  display: grid;
+  place-items: center;}
+
+.eyt-ball {
+  width: var(--eyt-size, 100px);
+  height: var(--eyt-size, 100px);
+  overflow: visible;}
+
+/* the ball is the Fill's own slab and the eyes its ink: white
+   with dark eyes on a light fill, near-black with light eyes on
+   a dark one */
+.eyt-body { fill: var(--foreground); }
+
+.eyt-eye { fill: var(--background); }
+
+/* a press on the toy opens a chat bubble off its lower right: the
+   pet's bubble, its square corner pointing back at the face */
+.eyt { position: relative; }
+
+/* a press gives a little under the finger and springs back out */
+.eyt-ball[data-poke] {
+  cursor: pointer;
+  transform-origin: center;
+  transition: scale 420ms cubic-bezier(0.24, 1.34, 0.38, 1);
+  -webkit-tap-highlight-color: transparent;}
+
+.eyt-ball[data-poke]:active { scale: 0.96; transition-duration: 160ms; transition-timing-function: ease; }
+
+.eyt-say {
+  position: absolute;
+  left: calc(50% + var(--eyt-size, 100px) * 0.36);
+  top: calc(50% + var(--eyt-size, 100px) * 0.3);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 6px 14px 14px 14px;
+  background: var(--tint, #3b5bff);
+  box-shadow: inset 0 -1.5px 0 rgba(0, 0, 0, 0.1);
+  color: #ffffff;
+  font-family: var(--font-albert-sans), sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  transform-origin: top left;
+  opacity: 0;
+  scale: 0.85;
+  pointer-events: none;
+  transition: opacity 160ms ease, scale 220ms cubic-bezier(0.24, 1.34, 0.38, 1), background-color 220ms ease;
+  letter-spacing: 0em;}
+
+.eyt-say[data-on] { opacity: 1; scale: 1; }
+
+/* the caret is the colour of the text it follows (Bencho drew it
+   in --fill-slab, which is white there as the text is) */
+.eyt-caret {
+  width: 1.5px;
+  height: 13px;
+  border-radius: 1px;
+  background: currentColor;
+  animation: pet-caret 1s steps(1) infinite;}
+
+/* ── the dialog's mark ──────────────────────────────────────
+   Bencho's .logo-test, as MyPortfolio's navbar mark has it: it
+   sizes to the ball, not the 200px wall frame. On the white
+   dialog it is the light-mode mark: a near-black body with the
+   eyes in white. */
+.eyt-mark .eyt { width: auto; height: auto; }
+
+.eyt-mark .eyt-body { fill: #18181b; }
+
+.eyt-mark .eyt-eye { fill: #fbfbfa; }
+
+@keyframes pet-caret {
+  50% { opacity: 0; }}
+
+/* the dialog's entrance: a small rise and settle */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
+.dialog-in {
+  animation: dialog-in 0.4s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ...and its exit, once a name is in */
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+.dialog-out {
+  animation: dialog-out 0.32s ease-in both;
+}
+
+/* the ask's words, each rising out of a blur in turn */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.25em);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+.word-in {
+  animation: word-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* the pictures in the sentence pop in with a little overshoot */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* the washi tape is laid down left to right */
+@keyframes tape-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+.tape-in {
+  transform-origin: left center;
+  animation: tape-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-in,
+  .dialog-out,
+  .word-in,
+  .pop-in,
+  .tape-in {
+    animation: none;
+  }
 }
